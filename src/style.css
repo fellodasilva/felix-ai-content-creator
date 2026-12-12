@@ -247,3 +247,54 @@ footer {
     padding: 20px 15px;
   }
 }
+
+/* FELIX AI CAPTIONS & HASHTAGS */
+
+.captionMaker {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.captionMaker form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.captionMaker input,
+.captionMaker select,
+.captionMaker textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ccd5e2;
+  border-radius: 9px;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+
+.captionMaker textarea {
+  resize: vertical;
+}
+
+.captionMaker button {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 10px;
+  background: #123c78;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.captionMaker button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.captionMaker .result {
+  margin-top: 20px;
+}
