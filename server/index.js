@@ -4,28 +4,40 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import admin from "firebase-admin";
 
 const PORT = process.env.PORT || 3000;
+const FRONTEND_URL = "https://felix-ai-content-creator.onrender.com";
+const TRIAL_DURATION = 24 * 60 * 60 * 1000;
 
 let firebaseReady = false;
+let db = null;
 
 try {
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
+    throw new Error("FIREBASE_SERVICE_ACCOUNT is missing.");
+  }
+
   const serviceAccount = JSON.parse(
     process.env.FIREBASE_SERVICE_ACCOUNT
   );
 
-  admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount)
-  });
+  if (!admin.apps.length) {
+    admin.initializeApp({
+      credential: admin.credential.cert(serviceAccount)
+    });
+  }
 
+  db = admin.firestore();
   firebaseReady = true;
-  console.log("Firebase Admin connected.");
+
+  console.log("Firebase Admin connected successfully.");
 } catch (error) {
   console.error("Firebase Admin setup error:", error.message);
 }
 
-const db = () => admin.firestore();
-
 function send(res, status, data) {
-  res.writeHead(status);
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8"
+  });
+
   res.end(JSON.stringify(data));
 }
 
@@ -40,7 +52,11 @@ async function readBody(req) {
     }
   }
 
-  return JSON.parse(body);
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new Error("INVALID_JSON");
+  }
 }
 
 async function verifyUser(req) {
@@ -51,6 +67,7 @@ async function verifyUser(req) {
   }
 
   const token = authorization.substring(7);
+
   const decoded = await admin.auth().verifyIdToken(token);
   const user = await admin.auth().getUser(decoded.uid);
 
@@ -62,48 +79,68 @@ async function verifyUser(req) {
 }
 
 async function checkTrial(user) {
-  const userRef = db().collection("users").doc(user.uid);
-  const snapshot = await userRef.get();
+  const userRef = db.collection("users").doc(user.uid);
 
-  if (!snapshot.exists) {
-    const now = Date.now();
-    const trialEnd = now + 24 * 60 * 60 * 1000;
+  return await db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(userRef);
 
-    await userRef.create({
-      email: user.email || "",
-      trialStartedAt: admin.firestore.Timestamp.fromMillis(now),
-      trialEndsAt: admin.firestore.Timestamp.fromMillis(trialEnd),
-      subscriptionStatus: "trial"
-    });
+    if (!snapshot.exists) {
+      const now = Date.now();
+      const trialEnd = now + TRIAL_DURATION;
+
+      transaction.set(userRef, {
+        email: user.email || "",
+        trialStartedAt: admin.firestore.Timestamp.fromMillis(now),
+        trialEndsAt: admin.firestore.Timestamp.fromMillis(trialEnd),
+        subscriptionStatus: "trial",
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+
+      return {
+        allowed: true,
+        trialEndsAt: trialEnd,
+        trialStarted: true
+      };
+    }
+
+    const account = snapshot.data();
+
+    if (account.subscriptionStatus === "active") {
+      return {
+        allowed: true,
+        subscription: true
+      };
+    }
+
+    const trialEnd = account.trialEndsAt?.toMillis();
+
+    if (!trialEnd || Date.now() >= trialEnd) {
+      return {
+        allowed: false,
+        reason: "TRIAL_EXPIRED"
+      };
+    }
 
     return {
       allowed: true,
-      trialEndsAt: trialEnd
+      trialEndsAt: trialEnd,
+      trialStarted: false
     };
-  }
-
-  const account = snapshot.data();
-
-  if (account.subscriptionStatus === "active") {
-    return { allowed: true, subscription: true };
-  }
-
-  const trialEnd = account.trialEndsAt?.toMillis();
-
-  if (!trialEnd || Date.now() >= trialEnd) {
-    return { allowed: false };
-  }
-
-  return {
-    allowed: true,
-    trialEndsAt: trialEnd
-  };
+  });
 }
 
 const server = http.createServer(async (req, res) => {
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  const origin = req.headers.origin;
+
+  if (origin === FRONTEND_URL) {
+    res.setHeader("Access-Control-Allow-Origin", FRONTEND_URL);
+  }
+
+  res.setHeader("Vary", "Origin");
+  res.setHeader(
+    "Access-Control-Allow-Methods",
+    "GET, POST, OPTIONS"
+  );
   res.setHeader(
     "Access-Control-Allow-Headers",
     "Content-Type, Authorization"
@@ -125,10 +162,17 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "POST" && req.url === "/api/generate") {
     try {
-      if (!firebaseReady) {
+      if (!firebaseReady || !db) {
         return send(res, 503, {
           success: false,
           error: "Authentication service is not configured."
+        });
+      }
+
+      if (!process.env.GEMINI_API_KEY) {
+        return send(res, 503, {
+          success: false,
+          error: "AI service is not configured."
         });
       }
 
@@ -138,12 +182,19 @@ const server = http.createServer(async (req, res) => {
       if (!trial.allowed) {
         return send(res, 403, {
           success: false,
-          error: "Your 24-hour free trial has ended. Please subscribe to continue."
+          code: "TRIAL_EXPIRED",
+          error: "Your 24-hour free trial has ended. Subscription payments are not yet available."
         });
       }
 
       const data = await readBody(req);
-      const { prompt, language, contentType, tone } = data;
+
+      const {
+        prompt,
+        language,
+        contentType,
+        tone
+      } = data;
 
       if (
         typeof prompt !== "string" ||
@@ -153,13 +204,6 @@ const server = http.createServer(async (req, res) => {
         return send(res, 400, {
           success: false,
           error: "Please provide a valid prompt (maximum 5000 characters)."
-        });
-      }
-
-      if (!process.env.GEMINI_API_KEY) {
-        return send(res, 503, {
-          success: false,
-          error: "AI service is not configured."
         });
       }
 
@@ -214,10 +258,14 @@ ${prompt.trim()}
     } catch (error) {
       console.error("AI generation error:", error);
 
-      if (error.message === "UNAUTHORIZED") {
+      if (
+        error.message === "UNAUTHORIZED" ||
+        error.code === "auth/argument-error" ||
+        error.code === "auth/id-token-expired"
+      ) {
         return send(res, 401, {
           success: false,
-          error: "Please log in to continue."
+          error: "Please log in again."
         });
       }
 
@@ -235,6 +283,13 @@ ${prompt.trim()}
         });
       }
 
+      if (error.message === "INVALID_JSON") {
+        return send(res, 400, {
+          success: false,
+          error: "Invalid request format."
+        });
+      }
+
       return send(res, 500, {
         success: false,
         error: "Content generation failed. Please try again."
@@ -249,5 +304,7 @@ ${prompt.trim()}
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`FELIX AI backend running on port ${PORT}`);
+  console.log(
+    `FELIX AI CONTENT CREATOR backend running on port ${PORT}`
+  );
 });
