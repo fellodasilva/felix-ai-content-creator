@@ -68,7 +68,7 @@ const server = http.createServer(async (req, res) => {
       );
 
       const model = genAI.getGenerativeModel({
-        model: "gemini-2.5-flash"
+        model: "gemini-3.5-flash-lite"
       });
 
       const instruction = `
@@ -93,7 +93,7 @@ ${prompt.trim()}
       }));
 
     } catch (error) {
-      console.error("AI generation error:", error.message);
+      console.error("AI generation error:", error);
 
       res.writeHead(500);
       return res.end(JSON.stringify({
@@ -104,7 +104,7 @@ ${prompt.trim()}
   }
 
   res.writeHead(404);
-  res.end(JSON.stringify({
+  return res.end(JSON.stringify({
     success: false,
     error: "Not found."
   }));
