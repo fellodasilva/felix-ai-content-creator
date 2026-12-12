@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import "./style.css";
 
 const API_URL = "https://felix-ai-content-backend.onrender.com";
@@ -12,6 +12,15 @@ export default function App() {
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const [activeTab, setActiveTab] = useState("content");
+  const [posterTitle, setPosterTitle] = useState("YOUR BIG IDEA");
+  const [posterText, setPosterText] = useState("Add your message here and make it stand out.");
+  const [businessName, setBusinessName] = useState("YOUR BUSINESS NAME");
+  const [posterColor, setPosterColor] = useState("#123c78");
+  const [posterSize, setPosterSize] = useState("square");
+
+  const posterRef = useRef(null);
 
   async function generateContent(e) {
     e.preventDefault();
@@ -28,15 +37,8 @@ export default function App() {
     try {
       const response = await fetch(`${API_URL}/api/generate`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          prompt,
-          language,
-          contentType,
-          tone
-        })
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt, language, contentType, tone })
       });
 
       const text = await response.text();
@@ -45,9 +47,7 @@ export default function App() {
       try {
         data = JSON.parse(text);
       } catch {
-        throw new Error(
-          "Server returned an invalid response. Please try again."
-        );
+        throw new Error("Server returned an invalid response.");
       }
 
       if (!response.ok || !data.success) {
@@ -71,6 +71,89 @@ export default function App() {
     }
   }
 
+  function downloadPoster() {
+    const poster = posterRef.current;
+    if (!poster) return;
+
+    const canvas = document.createElement("canvas");
+    const width = posterSize === "story" ? 1080 : 1080;
+    const height = posterSize === "story" ? 1920 : 1080;
+
+    canvas.width = width;
+    canvas.height = height;
+
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = posterColor;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.fillStyle = "rgba(255,255,255,0.10)";
+    ctx.beginPath();
+    ctx.arc(width * 0.85, height * 0.15, width * 0.28, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffffff";
+
+    ctx.font = "bold 65px Arial";
+    ctx.fillText("FELIX AI", width / 2, height * 0.14);
+
+    ctx.font = "bold 88px Arial";
+    const words = posterTitle.toUpperCase().split(" ");
+    let lines = [];
+    let line = "";
+
+    words.forEach(word => {
+      const test = line ? line + " " + word : word;
+      if (ctx.measureText(test).width > width * 0.82 && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    });
+
+    if (line) lines.push(line);
+
+    const titleStart = height * 0.39;
+    lines.slice(0, 3).forEach((item, index) => {
+      ctx.fillText(item, width / 2, titleStart + index * 105);
+    });
+
+    ctx.font = "42px Arial";
+    const textWords = posterText.split(" ");
+    let textLines = [];
+    let textLine = "";
+
+    textWords.forEach(word => {
+      const test = textLine ? textLine + " " + word : word;
+      if (ctx.measureText(test).width > width * 0.78 && textLine) {
+        textLines.push(textLine);
+        textLine = word;
+      } else {
+        textLine = test;
+      }
+    });
+
+    if (textLine) textLines.push(textLine);
+
+    const textStart = titleStart + lines.slice(0, 3).length * 105 + 65;
+    textLines.slice(0, 7).forEach((item, index) => {
+      ctx.fillText(item, width / 2, textStart + index * 65);
+    });
+
+    ctx.font = "bold 42px Arial";
+    ctx.fillText(businessName.toUpperCase(), width / 2, height * 0.88);
+
+    ctx.font = "28px Arial";
+    ctx.fillText("Created with FELIX AI", width / 2, height * 0.94);
+
+    const link = document.createElement("a");
+    link.download = "felix-ai-poster.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  }
+
   return (
     <main className="app">
       <header className="header">
@@ -82,74 +165,137 @@ export default function App() {
       <section className="workspace">
         <h2>Create Something Amazing</h2>
 
-        <form onSubmit={generateContent}>
-          <label>What do you want to create?</label>
-          <textarea
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Describe your idea here..."
-            rows="5"
-          />
-
-          <label>Content Type</label>
-          <select
-            value={contentType}
-            onChange={(e) => setContentType(e.target.value)}
-          >
-            <option>Social Media Post</option>
-            <option>Blog Article</option>
-            <option>Marketing Copy</option>
-            <option>Advertisement</option>
-            <option>Business Description</option>
-            <option>Video Script</option>
-            <option>Story</option>
-            <option>Captions</option>
-            <option>Email</option>
-          </select>
-
-          <label>Language</label>
-          <select
-            value={language}
-            onChange={(e) => setLanguage(e.target.value)}
-          >
-            <option>English</option>
-            <option>Swahili</option>
-            <option>French</option>
-            <option>Spanish</option>
-            <option>Arabic</option>
-            <option>Portuguese</option>
-            <option>German</option>
-            <option>Chinese</option>
-            <option>Hindi</option>
-            <option>Japanese</option>
-          </select>
-
-          <label>Tone</label>
-          <select
-            value={tone}
-            onChange={(e) => setTone(e.target.value)}
-          >
-            <option>Professional</option>
-            <option>Friendly</option>
-            <option>Creative</option>
-            <option>Persuasive</option>
-            <option>Informative</option>
-            <option>Funny</option>
-          </select>
-
-          <button type="submit" disabled={loading}>
-            {loading ? "Creating your content..." : "Generate with Felix AI"}
+        <div className="tabs">
+          <button type="button" onClick={() => setActiveTab("content")}>
+            AI Content
           </button>
-        </form>
+          <button type="button" onClick={() => setActiveTab("poster")}>
+            Poster Maker
+          </button>
+        </div>
 
-        {error && <div className="error">{error}</div>}
+        {activeTab === "content" && (
+          <>
+            <form onSubmit={generateContent}>
+              <label>What do you want to create?</label>
+              <textarea
+                value={prompt}
+                onChange={e => setPrompt(e.target.value)}
+                placeholder="Describe your idea here..."
+                rows="5"
+              />
 
-        {content && (
-          <section className="result">
-            <h2>Your Generated Content</h2>
-            <div className="resultText">{content}</div>
-            <button type="button" onClick={copyContent}>
-              Copy Content
+              <label>Content Type</label>
+              <select value={contentType} onChange={e => setContentType(e.target.value)}>
+                <option>Social Media Post</option>
+                <option>Blog Article</option>
+                <option>Marketing Copy</option>
+                <option>Advertisement</option>
+                <option>Business Description</option>
+                <option>Video Script</option>
+                <option>Story</option>
+                <option>Captions</option>
+                <option>Email</option>
+              </select>
+
+              <label>Language</label>
+              <select value={language} onChange={e => setLanguage(e.target.value)}>
+                <option>English</option>
+                <option>Swahili</option>
+                <option>French</option>
+                <option>Spanish</option>
+                <option>Arabic</option>
+                <option>Portuguese</option>
+                <option>German</option>
+                <option>Chinese</option>
+                <option>Hindi</option>
+                <option>Japanese</option>
+              </select>
+
+              <label>Tone</label>
+              <select value={tone} onChange={e => setTone(e.target.value)}>
+                <option>Professional</option>
+                <option>Friendly</option>
+                <option>Creative</option>
+                <option>Persuasive</option>
+                <option>Informative</option>
+                <option>Funny</option>
+              </select>
+
+              <button type="submit" disabled={loading}>
+                {loading ? "Creating your content..." : "Generate with Felix AI"}
+              </button>
+            </form>
+
+            {error && <div className="error">{error}</div>}
+
+            {content && (
+              <section className="result">
+                <h2>Your Generated Content</h2>
+                <div className="resultText">{content}</div>
+                <button type="button" onClick={copyContent}>Copy Content</button>
+              </section>
+            )}
+          </>
+        )}
+
+        {activeTab === "poster" && (
+          <section className="posterMaker">
+            <h2>Free Poster Maker</h2>
+            <p>Create and download your own promotional poster.</p>
+
+            <label>Poster Title</label>
+            <input
+              value={posterTitle}
+              onChange={e => setPosterTitle(e.target.value)}
+              maxLength="70"
+            />
+
+            <label>Poster Message</label>
+            <textarea
+              value={posterText}
+              onChange={e => setPosterText(e.target.value)}
+              rows="4"
+              maxLength="300"
+            />
+
+            <label>Business or Creator Name</label>
+            <input
+              value={businessName}
+              onChange={e => setBusinessName(e.target.value)}
+              maxLength="60"
+            />
+
+            <label>Background Color</label>
+            <input
+              type="color"
+              value={posterColor}
+              onChange={e => setPosterColor(e.target.value)}
+            />
+
+            <label>Poster Size</label>
+            <select value={posterSize} onChange={e => setPosterSize(e.target.value)}>
+              <option value="square">Square - Social Media</option>
+              <option value="story">Portrait - Story</option>
+            </select>
+
+            <div
+              ref={posterRef}
+              className="posterPreview"
+              style={{
+                background: posterColor,
+                aspectRatio: posterSize === "story" ? "9 / 16" : "1 / 1"
+              }}
+            >
+              <div className="posterBrand">FELIX AI</div>
+              <h1>{posterTitle || "YOUR BIG IDEA"}</h1>
+              <p>{posterText}</p>
+              <strong>{businessName || "YOUR BUSINESS NAME"}</strong>
+              <small>Created with FELIX AI</small>
+            </div>
+
+            <button type="button" onClick={downloadPoster}>
+              Download Poster PNG
             </button>
           </section>
         )}
