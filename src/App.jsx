@@ -1,131 +1,155 @@
 
 import React, { useState } from "react";
-import {
-  Sparkles, Image, Video, PenTool, Mic2,
-  CalendarDays, Globe, Menu, X, WandSparkles,
-  ArrowRight, Crown, Play, Download
-} from "lucide-react";
-
-const tools = [
-  { name: "AI Writer", desc: "Create articles, captions and marketing copy.", icon: PenTool },
-  { name: "Image Creator", desc: "Generate beautiful AI images and posters.", icon: Image },
-  { name: "Video Creator", desc: "Create scripts and short-form video content.", icon: Video },
-  { name: "AI Voice-over", desc: "Turn your text into natural-sounding speech.", icon: Mic2 },
-  { name: "Social Media", desc: "Prepare content for your favourite platforms.", icon: Globe },
-  { name: "Content Planner", desc: "Organise your ideas and publishing schedule.", icon: CalendarDays }
-];
+import "./style.css";
 
 export default function App() {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [prompt, setPrompt] = useState("");
-  const [activeTool, setActiveTool] = useState("AI Writer");
+  const [language, setLanguage] = useState("English");
+  const [contentType, setContentType] = useState("Social Media Post");
+  const [tone, setTone] = useState("Professional");
+  const [content, setContent] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function generateContent(e) {
+    e.preventDefault();
+
+    if (!prompt.trim()) {
+      setError("Please describe the content you want to create.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setContent("");
+
+    try {
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          prompt,
+          language,
+          contentType,
+          tone
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || "Generation failed.");
+      }
+
+      setContent(data.content);
+    } catch (err) {
+      setError(
+        err.message || "Unable to connect to the AI server."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function copyContent() {
+    try {
+      await navigator.clipboard.writeText(content);
+      alert("Content copied!");
+    } catch {
+      setError("Unable to copy. Please select and copy the text.");
+    }
+  }
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <a className="brand" href="#">
-          <span className="brand-icon"><Sparkles /></span>
-          <span>FELIX <b>AI</b></span>
-        </a>
-
-        <nav className={menuOpen ? "nav open" : "nav"}>
-          <a href="#tools" onClick={() => setMenuOpen(false)}>AI Tools</a>
-          <a href="#create" onClick={() => setMenuOpen(false)}>Create</a>
-          <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
-        </nav>
-
-        <button className="menu-btn" onClick={() => setMenuOpen(!menuOpen)}>
-          {menuOpen ? <X /> : <Menu />}
-        </button>
-
-        <button className="upgrade">
-          <Crown size={16} /> Upgrade
-        </button>
+    <main className="app">
+      <header className="header">
+        <div className="brand">FELIX AI</div>
+        <div className="subtitle">CONTENT CREATOR</div>
+        <p>Turn your ideas into powerful content.</p>
       </header>
 
-      <main>
-        <section className="hero">
-          <div className="eyebrow"><Sparkles size={15} /> YOUR CREATIVE AI STUDIO</div>
-          <h1>Create More.<br /><span>Imagine Anything.</span></h1>
-          <p>One powerful AI workspace for your words, images, videos and voice. Create without limits.</p>
-          <a className="primary-btn" href="#create">Start Creating <ArrowRight size={18} /></a>
-          <div className="hero-note">ANDROID · APPLE · WINDOWS · MAC · WEB</div>
-        </section>
+      <section className="workspace">
+        <h2>Create Something Amazing</h2>
 
-        <section className="workspace" id="create">
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow">CREATIVE WORKSPACE</span>
-              <h2>What will you create today?</h2>
-            </div>
-            <span className="online"><i /> AI STUDIO</span>
-          </div>
+        <form onSubmit={generateContent}>
+          <label>What do you want to create?</label>
+          <textarea
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            placeholder="Describe your idea here..."
+            rows="5"
+          />
 
-          <div className="creator-box">
-            <label>Choose your creation tool</label>
-            <div className="tool-tabs">
-              {tools.slice(0, 4).map((tool) => (
-                <button
-                  key={tool.name}
-                  className={activeTool === tool.name ? "tool-tab selected" : "tool-tab"}
-                  onClick={() => setActiveTool(tool.name)}
-                >
-                  <tool.icon size={17} /> {tool.name}
-                </button>
-              ))}
-            </div>
-            <label htmlFor="prompt">Describe what you want to create</label>
-            <textarea
-              id="prompt"
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              placeholder={`Tell Felix AI what you want to create with ${activeTool}...`}
-            />
-            <div className="creator-bottom">
-              <span>✨ Your ideas, powered by AI</span>
-              <button className="generate-btn" onClick={() => alert("AI generation will be connected in the next development stage.")}>
-                <WandSparkles size={17} /> Generate
-              </button>
-            </div>
-          </div>
-        </section>
+          <label>Content Type</label>
+          <select
+            value={contentType}
+            onChange={(e) => setContentType(e.target.value)}
+          >
+            <option>Social Media Post</option>
+            <option>Blog Article</option>
+            <option>Marketing Copy</option>
+            <option>Advertisement</option>
+            <option>Business Description</option>
+            <option>Video Script</option>
+            <option>Story</option>
+            <option>Captions</option>
+            <option>Email</option>
+          </select>
 
-        <section className="tools-section" id="tools">
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow">EXPLORE YOUR POSSIBILITIES</span>
-              <h2>Everything you need to create</h2>
-            </div>
-          </div>
-          <div className="tools-grid">
-            {tools.map((tool) => (
-              <button className="tool-card" key={tool.name} onClick={() => {
-                setActiveTool(tool.name);
-                document.getElementById("create").scrollIntoView({ behavior: "smooth" });
-              }}>
-                <span className="card-icon"><tool.icon /></span>
-                <h3>{tool.name}</h3>
-                <p>{tool.desc}</p>
-                <span className="card-link">Explore tool <ArrowRight size={15} /></span>
-              </button>
-            ))}
-          </div>
-        </section>
+          <label>Language</label>
+          <select
+            value={language}
+            onChange={(e) => setLanguage(e.target.value)}
+          >
+            <option>English</option>
+            <option>Swahili</option>
+            <option>French</option>
+            <option>Spanish</option>
+            <option>Arabic</option>
+            <option>Portuguese</option>
+            <option>German</option>
+            <option>Chinese</option>
+            <option>Hindi</option>
+            <option>Japanese</option>
+          </select>
 
-        <section className="about" id="about">
-          <div className="about-icon"><WandSparkles size={30} /></div>
-          <span className="eyebrow">ONE PLATFORM. MANY POSSIBILITIES.</span>
-          <h2>Your creativity has no borders.</h2>
-          <p>Built for creators, entrepreneurs, students and businesses around the world.</p>
-          <div className="platforms">ANDROID <span>•</span> iOS <span>•</span> WINDOWS <span>•</span> macOS <span>•</span> WEB</div>
-        </section>
-      </main>
+          <label>Tone</label>
+          <select
+            value={tone}
+            onChange={(e) => setTone(e.target.value)}
+          >
+            <option>Professional</option>
+            <option>Friendly</option>
+            <option>Creative</option>
+            <option>Persuasive</option>
+            <option>Informative</option>
+            <option>Funny</option>
+          </select>
+
+          <button type="submit" disabled={loading}>
+            {loading ? "Creating your content..." : "Generate with Felix AI"}
+          </button>
+        </form>
+
+        {error && <div className="error">{error}</div>}
+
+        {content && (
+          <section className="result">
+            <h2>Your Generated Content</h2>
+            <div className="resultText">{content}</div>
+            <button type="button" onClick={copyContent}>
+              Copy Content
+            </button>
+          </section>
+        )}
+      </section>
 
       <footer>
-        <a className="brand" href="#"><span className="brand-icon"><Sparkles /></span> FELIX <b>AI</b></a>
-        <p>BUILT BY FELIX KWINGA MULELA</p>
-        <span>© 2026 Felix AI Content Creator</span>
+        BUILT BY FELIX KWINGA MULELA
+        <p>FELIX AI CONTENT CREATOR © 2026</p>
       </footer>
-    </div>
+    </main>
   );
 }
