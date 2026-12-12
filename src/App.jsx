@@ -2,6 +2,8 @@
 import React, { useState } from "react";
 import "./style.css";
 
+const API_URL = "https://felix-ai-content-backend.onrender.com";
+
 export default function App() {
   const [prompt, setPrompt] = useState("");
   const [language, setLanguage] = useState("English");
@@ -24,7 +26,7 @@ export default function App() {
     setContent("");
 
     try {
-      const response = await fetch("/api/generate", {
+      const response = await fetch(`${API_URL}/api/generate`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -37,17 +39,24 @@ export default function App() {
         })
       });
 
-      const data = await response.json();
+      const text = await response.text();
+      let data;
+
+      try {
+        data = JSON.parse(text);
+      } catch {
+        throw new Error(
+          "Server returned an invalid response. Please try again."
+        );
+      }
 
       if (!response.ok || !data.success) {
         throw new Error(data.error || "Generation failed.");
       }
 
-      setContent(data.content);
+      setContent(data.content || "");
     } catch (err) {
-      setError(
-        err.message || "Unable to connect to the AI server."
-      );
+      setError(err.message || "Unable to connect to Felix AI.");
     } finally {
       setLoading(false);
     }
