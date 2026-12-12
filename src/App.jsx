@@ -30,6 +30,13 @@ export default function App() {
   const [captionLoading, setCaptionLoading] = useState(false);
   const [captionError, setCaptionError] = useState("");
 
+  const [businessType, setBusinessType] = useState("");
+  const [businessStyle, setBusinessStyle] = useState("Modern");
+  const [businessLanguage, setBusinessLanguage] = useState("English");
+  const [businessResult, setBusinessResult] = useState("");
+  const [businessLoading, setBusinessLoading] = useState(false);
+  const [businessError, setBusinessError] = useState("");
+
   async function callAI(request, selectedLanguage, selectedType, selectedTone) {
     const response = await fetch(`${API_URL}/api/generate`, {
       method: "POST",
@@ -60,7 +67,6 @@ export default function App() {
 
   async function generateContent(e) {
     e.preventDefault();
-
     if (!prompt.trim()) {
       setError("Please describe the content you want to create.");
       return;
@@ -71,8 +77,7 @@ export default function App() {
     setContent("");
 
     try {
-      const result = await callAI(prompt, language, contentType, tone);
-      setContent(result);
+      setContent(await callAI(prompt, language, contentType, tone));
     } catch (err) {
       setError(err.message || "Unable to connect to Felix AI.");
     } finally {
@@ -91,7 +96,6 @@ export default function App() {
 
   async function generateCaption(e) {
     e.preventDefault();
-
     if (!captionTopic.trim()) {
       setCaptionError("Please enter a topic or describe your post.");
       return;
@@ -103,31 +107,67 @@ export default function App() {
 
     const request = `
 Create a social media caption and relevant hashtags.
-
 Platform: ${platform}
 Topic: ${captionTopic}
 Tone: ${captionTone}
-
-Requirements:
-- Write an engaging caption suitable for the selected platform.
-- Include a suitable call to action.
-- Add relevant hashtags at the end.
-- Do not invent facts about the user or their business.
-- Make the caption ready to copy and publish.
+Write an engaging platform-appropriate caption, include a call to action,
+and add relevant hashtags. Do not invent facts.
 `;
 
     try {
-      const result = await callAI(
+      setCaptionResult(await callAI(
         request,
         captionLanguage,
         `${platform} Caption and Hashtags`,
         captionTone
-      );
-      setCaptionResult(result);
+      ));
     } catch (err) {
       setCaptionError(err.message || "Caption generation failed.");
     } finally {
       setCaptionLoading(false);
+    }
+  }
+
+  async function generateBusinessNames(e) {
+    e.preventDefault();
+
+    if (!businessType.trim()) {
+      setBusinessError("Please describe your business.");
+      return;
+    }
+
+    setBusinessLoading(true);
+    setBusinessError("");
+    setBusinessResult("");
+
+    const request = `
+Act as a professional business naming and branding assistant.
+
+Business description: ${businessType}
+Preferred brand style: ${businessStyle}
+
+Generate 10 creative and memorable business name ideas.
+For each name:
+1. Give the proposed business name.
+2. Explain its meaning or inspiration.
+3. Suggest a short slogan.
+
+Make names easy to pronounce and suitable for an international audience.
+Do not claim that a name or domain is legally available.
+Present the results clearly.
+`;
+
+    try {
+      setBusinessResult(await callAI(
+        request,
+        businessLanguage,
+        "Business Name and Brand Ideas",
+        "Creative"
+      ));
+    } catch (err) {
+      setBusinessError(err.message || "Business name generation failed.");
+    } finally {
+      setBusinessLoading(false);
     }
   }
 
@@ -140,7 +180,6 @@ Requirements:
     canvas.height = height;
 
     const ctx = canvas.getContext("2d");
-
     ctx.fillStyle = posterColor;
     ctx.fillRect(0, 0, width, height);
 
@@ -151,19 +190,16 @@ Requirements:
 
     ctx.textAlign = "center";
     ctx.fillStyle = "#ffffff";
-
     ctx.font = "bold 65px Arial";
     ctx.fillText("FELIX AI", width / 2, height * 0.14);
 
     ctx.font = "bold 88px Arial";
-
     const words = posterTitle.toUpperCase().split(" ");
     let lines = [];
     let line = "";
 
     words.forEach(word => {
       const test = line ? line + " " + word : word;
-
       if (ctx.measureText(test).width > width * 0.82 && line) {
         lines.push(line);
         line = word;
@@ -171,24 +207,20 @@ Requirements:
         line = test;
       }
     });
-
     if (line) lines.push(line);
 
     const titleStart = height * 0.39;
-
     lines.slice(0, 3).forEach((item, index) => {
       ctx.fillText(item, width / 2, titleStart + index * 105);
     });
 
     ctx.font = "42px Arial";
-
     const textWords = posterText.split(" ");
     let textLines = [];
     let textLine = "";
 
     textWords.forEach(word => {
       const test = textLine ? textLine + " " + word : word;
-
       if (ctx.measureText(test).width > width * 0.78 && textLine) {
         textLines.push(textLine);
         textLine = word;
@@ -196,11 +228,9 @@ Requirements:
         textLine = test;
       }
     });
-
     if (textLine) textLines.push(textLine);
 
     const textStart = titleStart + lines.slice(0, 3).length * 105 + 65;
-
     textLines.slice(0, 7).forEach((item, index) => {
       ctx.fillText(item, width / 2, textStart + index * 65);
     });
@@ -229,29 +259,17 @@ Requirements:
         <h2>Create Something Amazing</h2>
 
         <div className="tabs">
-          <button type="button" onClick={() => setActiveTab("content")}>
-            AI Content
-          </button>
-
-          <button type="button" onClick={() => setActiveTab("poster")}>
-            Poster Maker
-          </button>
-
-          <button type="button" onClick={() => setActiveTab("captions")}>
-            Captions & Hashtags
-          </button>
+          <button type="button" onClick={() => setActiveTab("content")}>AI Content</button>
+          <button type="button" onClick={() => setActiveTab("poster")}>Poster Maker</button>
+          <button type="button" onClick={() => setActiveTab("captions")}>Captions & Hashtags</button>
+          <button type="button" onClick={() => setActiveTab("business")}>Business Names</button>
         </div>
 
         {activeTab === "content" && (
           <>
             <form onSubmit={generateContent}>
               <label>What do you want to create?</label>
-              <textarea
-                value={prompt}
-                onChange={e => setPrompt(e.target.value)}
-                placeholder="Describe your idea here..."
-                rows="5"
-              />
+              <textarea value={prompt} onChange={e => setPrompt(e.target.value)} placeholder="Describe your idea here..." rows="5" />
 
               <label>Content Type</label>
               <select value={contentType} onChange={e => setContentType(e.target.value)}>
@@ -268,26 +286,16 @@ Requirements:
 
               <label>Language</label>
               <select value={language} onChange={e => setLanguage(e.target.value)}>
-                <option>English</option>
-                <option>Swahili</option>
-                <option>French</option>
-                <option>Spanish</option>
-                <option>Arabic</option>
-                <option>Portuguese</option>
-                <option>German</option>
-                <option>Chinese</option>
-                <option>Hindi</option>
+                <option>English</option><option>Swahili</option><option>French</option>
+                <option>Spanish</option><option>Arabic</option><option>Portuguese</option>
+                <option>German</option><option>Chinese</option><option>Hindi</option>
                 <option>Japanese</option>
               </select>
 
               <label>Tone</label>
               <select value={tone} onChange={e => setTone(e.target.value)}>
-                <option>Professional</option>
-                <option>Friendly</option>
-                <option>Creative</option>
-                <option>Persuasive</option>
-                <option>Informative</option>
-                <option>Funny</option>
+                <option>Professional</option><option>Friendly</option><option>Creative</option>
+                <option>Persuasive</option><option>Informative</option><option>Funny</option>
               </select>
 
               <button type="submit" disabled={loading}>
@@ -296,14 +304,11 @@ Requirements:
             </form>
 
             {error && <div className="error">{error}</div>}
-
             {content && (
               <section className="result">
                 <h2>Your Generated Content</h2>
                 <div className="resultText">{content}</div>
-                <button type="button" onClick={() => copyText(content)}>
-                  Copy Content
-                </button>
+                <button type="button" onClick={() => copyText(content)}>Copy Content</button>
               </section>
             )}
           </>
@@ -315,33 +320,16 @@ Requirements:
             <p>Create and download your own promotional poster.</p>
 
             <label>Poster Title</label>
-            <input
-              value={posterTitle}
-              onChange={e => setPosterTitle(e.target.value)}
-              maxLength="70"
-            />
+            <input value={posterTitle} onChange={e => setPosterTitle(e.target.value)} maxLength="70" />
 
             <label>Poster Message</label>
-            <textarea
-              value={posterText}
-              onChange={e => setPosterText(e.target.value)}
-              rows="4"
-              maxLength="300"
-            />
+            <textarea value={posterText} onChange={e => setPosterText(e.target.value)} rows="4" maxLength="300" />
 
             <label>Business or Creator Name</label>
-            <input
-              value={businessName}
-              onChange={e => setBusinessName(e.target.value)}
-              maxLength="60"
-            />
+            <input value={businessName} onChange={e => setBusinessName(e.target.value)} maxLength="60" />
 
             <label>Background Color</label>
-            <input
-              type="color"
-              value={posterColor}
-              onChange={e => setPosterColor(e.target.value)}
-            />
+            <input type="color" value={posterColor} onChange={e => setPosterColor(e.target.value)} />
 
             <label>Poster Size</label>
             <select value={posterSize} onChange={e => setPosterSize(e.target.value)}>
@@ -349,14 +337,10 @@ Requirements:
               <option value="story">Portrait - Story</option>
             </select>
 
-            <div
-              ref={posterRef}
-              className="posterPreview"
-              style={{
-                background: posterColor,
-                aspectRatio: posterSize === "story" ? "9 / 16" : "1 / 1"
-              }}
-            >
+            <div ref={posterRef} className="posterPreview" style={{
+              background: posterColor,
+              aspectRatio: posterSize === "story" ? "9 / 16" : "1 / 1"
+            }}>
               <div className="posterBrand">FELIX AI</div>
               <h1>{posterTitle || "YOUR BIG IDEA"}</h1>
               <p>{posterText}</p>
@@ -364,9 +348,7 @@ Requirements:
               <small>Created with FELIX AI</small>
             </div>
 
-            <button type="button" onClick={downloadPoster}>
-              Download Poster PNG
-            </button>
+            <button type="button" onClick={downloadPoster}>Download Poster PNG</button>
           </section>
         )}
 
@@ -378,43 +360,25 @@ Requirements:
             <form onSubmit={generateCaption}>
               <label>Social Media Platform</label>
               <select value={platform} onChange={e => setPlatform(e.target.value)}>
-                <option>Instagram</option>
-                <option>Facebook</option>
-                <option>TikTok</option>
-                <option>YouTube</option>
-                <option>WhatsApp</option>
+                <option>Instagram</option><option>Facebook</option><option>TikTok</option>
+                <option>YouTube</option><option>WhatsApp</option>
               </select>
 
               <label>What is your post about?</label>
-              <textarea
-                value={captionTopic}
-                onChange={e => setCaptionTopic(e.target.value)}
-                placeholder="Example: Promoting my new clothing business..."
-                rows="4"
-              />
+              <textarea value={captionTopic} onChange={e => setCaptionTopic(e.target.value)} placeholder="Describe your post..." rows="4" />
 
               <label>Language</label>
               <select value={captionLanguage} onChange={e => setCaptionLanguage(e.target.value)}>
-                <option>English</option>
-                <option>Swahili</option>
-                <option>French</option>
-                <option>Spanish</option>
-                <option>Arabic</option>
-                <option>Portuguese</option>
-                <option>German</option>
-                <option>Chinese</option>
-                <option>Hindi</option>
+                <option>English</option><option>Swahili</option><option>French</option>
+                <option>Spanish</option><option>Arabic</option><option>Portuguese</option>
+                <option>German</option><option>Chinese</option><option>Hindi</option>
                 <option>Japanese</option>
               </select>
 
               <label>Caption Tone</label>
               <select value={captionTone} onChange={e => setCaptionTone(e.target.value)}>
-                <option>Engaging</option>
-                <option>Professional</option>
-                <option>Funny</option>
-                <option>Inspirational</option>
-                <option>Friendly</option>
-                <option>Persuasive</option>
+                <option>Engaging</option><option>Professional</option><option>Funny</option>
+                <option>Inspirational</option><option>Friendly</option><option>Persuasive</option>
               </select>
 
               <button type="submit" disabled={captionLoading}>
@@ -423,13 +387,62 @@ Requirements:
             </form>
 
             {captionError && <div className="error">{captionError}</div>}
-
             {captionResult && (
               <section className="result">
                 <h2>Your Caption & Hashtags</h2>
                 <div className="resultText">{captionResult}</div>
-                <button type="button" onClick={() => copyText(captionResult)}>
-                  Copy Caption
+                <button type="button" onClick={() => copyText(captionResult)}>Copy Caption</button>
+              </section>
+            )}
+          </section>
+        )}
+
+        {activeTab === "business" && (
+          <section className="businessMaker">
+            <h2>AI Business Name Generator</h2>
+            <p>Discover creative names and brand ideas for your business.</p>
+
+            <form onSubmit={generateBusinessNames}>
+              <label>Describe your business</label>
+              <textarea
+                value={businessType}
+                onChange={e => setBusinessType(e.target.value)}
+                placeholder="Example: An online fashion shop selling clothes and shoes..."
+                rows="4"
+              />
+
+              <label>Brand Name Style</label>
+              <select value={businessStyle} onChange={e => setBusinessStyle(e.target.value)}>
+                <option>Modern</option>
+                <option>Luxury</option>
+                <option>Creative</option>
+                <option>Simple and memorable</option>
+                <option>Professional</option>
+                <option>Traditional</option>
+                <option>Unique and international</option>
+              </select>
+
+              <label>Language</label>
+              <select value={businessLanguage} onChange={e => setBusinessLanguage(e.target.value)}>
+                <option>English</option><option>Swahili</option><option>French</option>
+                <option>Spanish</option><option>Arabic</option><option>Portuguese</option>
+                <option>German</option><option>Chinese</option><option>Hindi</option>
+                <option>Japanese</option>
+              </select>
+
+              <button type="submit" disabled={businessLoading}>
+                {businessLoading ? "Creating business names..." : "Generate Business Names"}
+              </button>
+            </form>
+
+            {businessError && <div className="error">{businessError}</div>}
+
+            {businessResult && (
+              <section className="result">
+                <h2>Your Business Name Ideas</h2>
+                <div className="resultText">{businessResult}</div>
+                <button type="button" onClick={() => copyText(businessResult)}>
+                  Copy Business Ideas
                 </button>
               </section>
             )}
