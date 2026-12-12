@@ -1,12 +1,28 @@
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import "./style.css";
+import { auth } from "./firebase";
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendEmailVerification,
+  onAuthStateChanged,
+  signOut,
+  reload
+} from "firebase/auth";
 
 const API_URL = "https://felix-ai-content-backend.onrender.com";
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState("content");
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authMode, setAuthMode] = useState("signup");
+  const [authMessage, setAuthMessage] = useState("");
+  const [authError, setAuthError] = useState("");
 
+  const [activeTab, setActiveTab] = useState("content");
   const [prompt, setPrompt] = useState("");
   const [language, setLanguage] = useState("English");
   const [contentType, setContentType] = useState("Social Media Post");
@@ -37,10 +53,118 @@ export default function App() {
   const [businessLoading, setBusinessLoading] = useState(false);
   const [businessError, setBusinessError] = useState("");
 
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, currentUser => {
+      setUser(currentUser);
+      setAuthLoading(false);
+    });
+
+    return unsubscribe;
+  }, []);
+
+  async function handleSignup(e) {
+    e.preventDefault();
+    setAuthError("");
+    setAuthMessage("");
+
+    if (password.length < 6) {
+      setAuthError("Password must contain at least 6 characters.");
+      return;
+    }
+
+    try {
+      const result = await createUserWithEmailAndPassword(
+        auth,
+        email.trim(),
+        password
+      );
+
+      await sendEmailVerification(result.user);
+
+      setAuthMessage(
+        "Account created! Check your email and click the verification link. Then return here and log in."
+      );
+
+      await signOut(auth);
+      setAuthMode("login");
+      setPassword("");
+    } catch (err) {
+      setAuthError(err.message || "Account creation failed.");
+    }
+  }
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    setAuthError("");
+    setAuthMessage("");
+
+    try {
+      const result = await signInWithEmailAndPassword(
+        auth,
+        email.trim(),
+        password
+      );
+
+      await reload(result.user);
+
+      if (!result.user.emailVerified) {
+        setAuthMessage(
+          "Your email is not verified yet. Open the verification email, click its link, then return and refresh your login."
+        );
+        await signOut(auth);
+        return;
+      }
+
+      setUser(auth.currentUser);
+      setPassword("");
+    } catch (err) {
+      setAuthError(err.message || "Login failed.");
+    }
+  }
+
+  async function resendVerification() {
+    setAuthError("");
+    setAuthMessage("");
+
+    try {
+      const result = await signInWithEmailAndPassword(
+        auth,
+        email.trim(),
+        password
+      );
+
+      await sendEmailVerification(result.user);
+      setAuthMessage("A new verification email has been sent.");
+      await signOut(auth);
+    } catch (err) {
+      setAuthError(
+        "Please log in with your email and password first, then try again."
+      );
+    }
+  }
+
+  async function handleLogout() {
+    await signOut(auth);
+    setUser(null);
+    setAuthMessage("");
+    setAuthError("");
+  }
+
   async function callAI(request, selectedLanguage, selectedType, selectedTone) {
+    const currentUser = auth.currentUser;
+
+    if (!currentUser || !currentUser.emailVerified) {
+      throw new Error("Please log in with a verified email.");
+    }
+
+    const token = await currentUser.getIdToken(true);
+
     const response = await fetch(`${API_URL}/api/generate`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
       body: JSON.stringify({
         prompt: request,
         language: selectedLanguage,
@@ -67,6 +191,7 @@ export default function App() {
 
   async function generateContent(e) {
     e.preventDefault();
+
     if (!prompt.trim()) {
       setError("Please describe the content you want to create.");
       return;
@@ -96,6 +221,7 @@ export default function App() {
 
   async function generateCaption(e) {
     e.preventDefault();
+
     if (!captionTopic.trim()) {
       setCaptionError("Please enter a topic or describe your post.");
       return;
@@ -115,12 +241,14 @@ and add relevant hashtags. Do not invent facts.
 `;
 
     try {
-      setCaptionResult(await callAI(
-        request,
-        captionLanguage,
-        `${platform} Caption and Hashtags`,
-        captionTone
-      ));
+      setCaptionResult(
+        await callAI(
+          request,
+          captionLanguage,
+          `${platform} Caption and Hashtags`,
+          captionTone
+        )
+      );
     } catch (err) {
       setCaptionError(err.message || "Caption generation failed.");
     } finally {
@@ -151,19 +279,20 @@ For each name:
 1. Give the proposed business name.
 2. Explain its meaning or inspiration.
 3. Suggest a short slogan.
-
 Make names easy to pronounce and suitable for an international audience.
 Do not claim that a name or domain is legally available.
 Present the results clearly.
 `;
 
     try {
-      setBusinessResult(await callAI(
-        request,
-        businessLanguage,
-        "Business Name and Brand Ideas",
-        "Creative"
-      ));
+      setBusinessResult(
+        await callAI(
+          request,
+          businessLanguage,
+          "Business Name and Brand Ideas",
+          "Creative"
+        )
+      );
     } catch (err) {
       setBusinessError(err.message || "Business name generation failed.");
     } finally {
@@ -194,12 +323,14 @@ Present the results clearly.
     ctx.fillText("FELIX AI", width / 2, height * 0.14);
 
     ctx.font = "bold 88px Arial";
+
     const words = posterTitle.toUpperCase().split(" ");
     let lines = [];
     let line = "";
 
     words.forEach(word => {
       const test = line ? line + " " + word : word;
+
       if (ctx.measureText(test).width > width * 0.82 && line) {
         lines.push(line);
         line = word;
@@ -207,20 +338,24 @@ Present the results clearly.
         line = test;
       }
     });
+
     if (line) lines.push(line);
 
     const titleStart = height * 0.39;
+
     lines.slice(0, 3).forEach((item, index) => {
       ctx.fillText(item, width / 2, titleStart + index * 105);
     });
 
     ctx.font = "42px Arial";
+
     const textWords = posterText.split(" ");
     let textLines = [];
     let textLine = "";
 
     textWords.forEach(word => {
       const test = textLine ? textLine + " " + word : word;
+
       if (ctx.measureText(test).width > width * 0.78 && textLine) {
         textLines.push(textLine);
         textLine = word;
@@ -228,9 +363,11 @@ Present the results clearly.
         textLine = test;
       }
     });
+
     if (textLine) textLines.push(textLine);
 
     const textStart = titleStart + lines.slice(0, 3).length * 105 + 65;
+
     textLines.slice(0, 7).forEach((item, index) => {
       ctx.fillText(item, width / 2, textStart + index * 65);
     });
@@ -247,12 +384,99 @@ Present the results clearly.
     link.click();
   }
 
+  if (authLoading) {
+    return (
+      <main className="app">
+        <h2>FELIX AI</h2>
+        <p>Loading your account...</p>
+      </main>
+    );
+  }
+
+  if (!user || !user.emailVerified) {
+    return (
+      <main className="app">
+        <header className="header">
+          <div className="brand">FELIX AI</div>
+          <div className="subtitle">CONTENT CREATOR</div>
+          <p>Your ideas. Your creativity. Your world.</p>
+        </header>
+
+        <section className="workspace">
+          <h2>
+            {authMode === "signup" ? "Create Your Account" : "Welcome Back"}
+          </h2>
+
+          <p>
+            {authMode === "signup"
+              ? "Create an account to start using FELIX AI CONTENT CREATOR."
+              : "Log in to your FELIX AI account."}
+          </p>
+
+          <form onSubmit={authMode === "signup" ? handleSignup : handleLogin}>
+            <label>Email Address</label>
+            <input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="Enter your email"
+              required
+            />
+
+            <label>Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              placeholder="At least 6 characters"
+              minLength="6"
+              required
+            />
+
+            <button type="submit">
+              {authMode === "signup" ? "Create Account" : "Log In"}
+            </button>
+          </form>
+
+          {authError && <div className="error">{authError}</div>}
+          {authMessage && <div className="result">{authMessage}</div>}
+
+          <button
+            type="button"
+            onClick={() => {
+              setAuthMode(authMode === "signup" ? "login" : "signup");
+              setAuthError("");
+              setAuthMessage("");
+            }}
+          >
+            {authMode === "signup"
+              ? "Already have an account? Log In"
+              : "New here? Create Account"}
+          </button>
+
+          {authMode === "login" && (
+            <button type="button" onClick={resendVerification}>
+              Resend Verification Email
+            </button>
+          )}
+        </section>
+
+        <footer>
+          BUILT BY FELIX KWINGA MULELA
+          <p>FELIX AI CONTENT CREATOR © 2026</p>
+        </footer>
+      </main>
+    );
+  }
+
   return (
     <main className="app">
       <header className="header">
         <div className="brand">FELIX AI</div>
         <div className="subtitle">CONTENT CREATOR</div>
         <p>Turn your ideas into powerful content.</p>
+        <p>Signed in: {user.email}</p>
+        <button type="button" onClick={handleLogout}>Log Out</button>
       </header>
 
       <section className="workspace">
@@ -304,6 +528,7 @@ Present the results clearly.
             </form>
 
             {error && <div className="error">{error}</div>}
+
             {content && (
               <section className="result">
                 <h2>Your Generated Content</h2>
@@ -387,6 +612,7 @@ Present the results clearly.
             </form>
 
             {captionError && <div className="error">{captionError}</div>}
+
             {captionResult && (
               <section className="result">
                 <h2>Your Caption & Hashtags</h2>
