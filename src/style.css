@@ -149,3 +149,101 @@ footer {
     padding: 20px 15px;
   }
 }
+
+/* FELIX AI POSTER MAKER */
+
+.tabs {
+  display: flex;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.tabs button {
+  flex: 1;
+  border-radius: 10px;
+  padding: 14px;
+  font-weight: bold;
+  background: #123c78;
+  color: white;
+}
+
+.posterMaker {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.posterMaker input,
+.posterMaker select,
+.posterMaker textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ccd5e2;
+  border-radius: 9px;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+
+.posterMaker input[type="color"] {
+  height: 55px;
+  cursor: pointer;
+}
+
+.posterPreview {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 30px 22px;
+  border-radius: 14px;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+  text-align: center;
+  overflow: hidden;
+  margin: 15px auto;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+}
+
+.posterPreview h1 {
+  font-size: clamp(25px, 6vw, 42px);
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.posterPreview p {
+  font-size: clamp(14px, 3vw, 20px);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.posterBrand {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 3px;
+}
+
+.posterPreview strong {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.posterPreview small {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+@media (max-width: 600px) {
+  .tabs {
+    flex-direction: column;
+  }
+
+  .posterMaker {
+    gap: 12px;
+  }
+
+  .posterPreview {
+    padding: 20px 15px;
+  }
+}
