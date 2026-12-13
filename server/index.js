@@ -1,3 +1,4 @@
+
 import http from "node:http";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import admin from "firebase-admin";
@@ -26,17 +27,20 @@ try {
 
   db = admin.firestore();
   firebaseReady = true;
-
   console.log("Firebase Admin connected successfully.");
 } catch (error) {
   console.error("Firebase Admin setup error:", error.message);
+}
+
+function getGeminiKey() {
+  const key = process.env.GEMINI_API_KEY;
+  return typeof key === "string" ? key.trim() : "";
 }
 
 function send(res, status, data) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8"
   });
-
   res.end(JSON.stringify(data));
 }
 
@@ -66,7 +70,6 @@ async function verifyUser(req) {
   }
 
   const token = authorization.substring(7);
-
   const decoded = await admin.auth().verifyIdToken(token);
   const user = await admin.auth().getUser(decoded.uid);
 
@@ -105,19 +108,13 @@ async function checkTrial(user) {
     const account = snapshot.data();
 
     if (account.subscriptionStatus === "active") {
-      return {
-        allowed: true,
-        subscription: true
-      };
+      return { allowed: true, subscription: true };
     }
 
     const trialEnd = account.trialEndsAt?.toMillis();
 
     if (!trialEnd || Date.now() >= trialEnd) {
-      return {
-        allowed: false,
-        reason: "TRIAL_EXPIRED"
-      };
+      return { allowed: false, reason: "TRIAL_EXPIRED" };
     }
 
     return {
@@ -155,7 +152,8 @@ const server = http.createServer(async (req, res) => {
       success: true,
       status: "online",
       app: "FELIX AI CONTENT CREATOR",
-      firebase: firebaseReady
+      firebase: firebaseReady,
+      geminiConfigured: Boolean(getGeminiKey())
     });
   }
 
@@ -168,7 +166,11 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      if (!process.env.GEMINI_API_KEY) {
+      const geminiKey = getGeminiKey();
+
+      if (!geminiKey) {
+        console.error("Gemini key is missing from this server process.");
+
         return send(res, 503, {
           success: false,
           error: "AI service is not configured."
@@ -187,13 +189,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       const data = await readBody(req);
-
-      const {
-        prompt,
-        language,
-        contentType,
-        tone
-      } = data;
+      const { prompt, language, contentType, tone } = data;
 
       if (
         typeof prompt !== "string" ||
@@ -206,26 +202,21 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      const genAI = new GoogleGenerativeAI(
-        process.env.GEMINI_API_KEY
-      );
+      const genAI = new GoogleGenerativeAI(geminiKey);
 
       const model = genAI.getGenerativeModel({
-        model: "gemini-3.5-flash-lite"
+        model: "gemini-2.5-flash"
       });
 
       const instruction = `
 You are FELIX AI CONTENT CREATOR,
 a professional multilingual content creation assistant.
 
-IMPORTANT LANGUAGE RULE:
 Write the entire response in this selected language:
 ${language || "English"}
 
+Use natural, fluent and grammatically correct language.
 Do not switch to English unless English is selected.
-Use natural, fluent, grammatically correct language.
-Use culturally appropriate expressions.
-Keep names and hashtags appropriate to the selected language.
 
 CONTENT TYPE:
 ${contentType || "General"}
@@ -255,7 +246,10 @@ ${prompt.trim()}
       });
 
     } catch (error) {
-      console.error("AI generation error:", error);
+      console.error("AI generation error:", {
+        message: error.message,
+        code: error.code || null
+      });
 
       if (
         error.message === "UNAUTHORIZED" ||
@@ -304,10 +298,11 @@ ${prompt.trim()}
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log(
-    `FELIX AI CONTENT CREATOR backend running on port ${PORT}`
+    "FELIX AI CONTENT CREATOR backend running on port " + PORT
   );
-});
-console.log("GEMINI KEY CHECK:", {
-  exists: Boolean(process.env.GEMINI_API_KEY),
-  length: process.env.GEMINI_API_KEY?.trim().length || 0
+
+  console.log("GEMINI KEY CHECK:", {
+    exists: Boolean(getGeminiKey()),
+    length: getGeminiKey().length
+  });
 });
