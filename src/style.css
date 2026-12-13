@@ -1,60 +1,89 @@
 
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  font-family: 'Inter', sans-serif;
+  color: #f4f5ff;
+  background: #080b16;
+  font-synthesis: none;
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f3f6fc;
-  color: #172033;
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 15% 5%, #25205a 0, transparent 35%),
+    radial-gradient(circle at 90% 35%, #111d48 0, transparent 35%),
+    #080b16;
+}
+
+button, input, textarea, select {
+  font: inherit;
 }
 
 .app {
+  width: 100%;
   min-height: 100vh;
-  padding: 25px 16px;
+  padding: 30px 16px;
 }
 
 .header {
-  max-width: 850px;
-  margin: 25px auto;
+  max-width: 900px;
+  margin: 20px auto 30px;
+  padding: 25px 15px;
   text-align: center;
-  padding: 35px 20px;
-  color: white;
-  background: linear-gradient(135deg, #101d49, #315bd8);
-  border-radius: 22px;
 }
 
 .brand {
-  font-size: 38px;
+  font-size: clamp(38px, 9vw, 64px);
   font-weight: 900;
-  letter-spacing: 2px;
+  letter-spacing: 3px;
+  background: linear-gradient(90deg, #60a5fa, #a78bfa, #ec4899);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .subtitle {
-  font-size: 17px;
-  font-weight: bold;
-  letter-spacing: 4px;
-  margin-top: 8px;
-  color: #a9c5ff;
+  color: #a5b4fc;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 7px;
+  margin-top: 5px;
 }
 
 .header p {
-  font-size: 16px;
+  color: #a8b0c8;
+  line-height: 1.7;
 }
 
 .workspace {
+  width: 100%;
   max-width: 850px;
-  margin: 25px auto;
-  padding: 28px;
-  background: white;
-  border-radius: 18px;
-  box-shadow: 0 8px 30px rgba(20, 40, 90, 0.08);
+  margin: 0 auto;
+  padding: 30px;
+  background: rgba(18, 24, 45, 0.88);
+  border: 1px solid rgba(139, 92, 246, 0.25);
+  border-radius: 24px;
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(15px);
 }
 
 .workspace h2 {
-  color: #172c65;
+  color: #f5f3ff;
+  font-size: 25px;
+  font-weight: 800;
   margin-top: 0;
+}
+
+.workspace p {
+  color: #aab3ca;
+  line-height: 1.7;
 }
 
 form {
@@ -64,288 +93,195 @@ form {
 }
 
 label {
-  font-weight: bold;
-  margin-top: 8px;
+  color: #c4b5fd;
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 10px;
 }
 
-textarea,
-select {
+input, textarea, select {
   width: 100%;
-  padding: 14px;
-  border: 1px solid #ccd5e5;
-  border-radius: 10px;
-  font-size: 16px;
-  background: #fff;
+  padding: 15px 16px;
+  color: #ffffff;
+  background: #0b1020;
+  border: 1px solid #303957;
+  border-radius: 12px;
+  outline: none;
+  transition: 0.2s ease;
 }
 
-textarea {
-  resize: vertical;
+input:focus, textarea:focus, select:focus {
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+}
+
+input::placeholder, textarea::placeholder {
+  color: #69748e;
+}
+
+select option {
+  background: #11182d;
+  color: white;
 }
 
 button {
-  border: none;
-  padding: 15px 20px;
-  border-radius: 10px;
-  background: #2454d7;
+  padding: 14px 20px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 12px;
   color: white;
-  font-size: 16px;
-  font-weight: bold;
+  background: linear-gradient(100deg, #2563eb, #7c3aed);
+  font-weight: 800;
   cursor: pointer;
+  transition: transform 0.2s, filter 0.2s;
 }
 
 button:hover {
-  background: #173da8;
+  filter: brightness(1.15);
+  transform: translateY(-2px);
 }
 
 button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+  transform: none;
+}
+
+.workspace > button {
+  width: 100%;
+  background: #202b48;
+  border: 1px solid #52628a;
+}
+
+.error, .result {
+  margin-top: 20px;
+  padding: 18px;
+  border-radius: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
 }
 
 .error {
-  margin-top: 20px;
-  padding: 14px;
-  color: #a32323;
-  background: #fff0f0;
-  border-radius: 10px;
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.25);
+  border: 1px solid #7f303e;
 }
 
 .result {
-  margin-top: 25px;
-  padding: 20px;
-  background: #f5f8ff;
-  border: 1px solid #dce5fa;
-  border-radius: 12px;
+  color: #e0e7ff;
+  background: rgba(30, 41, 75, 0.7);
+  border: 1px solid #46568c;
 }
 
 .resultText {
   white-space: pre-wrap;
-  line-height: 1.7;
+  line-height: 1.8;
   overflow-wrap: anywhere;
-  margin: 15px 0;
 }
-
-footer {
-  text-align: center;
-  padding: 25px 10px;
-  color: #667085;
-  font-size: 13px;
-}
-
-@media (max-width: 600px) {
-  .app {
-    padding: 12px;
-  }
-
-  .header {
-    padding: 28px 15px;
-  }
-
-  .brand {
-    font-size: 30px;
-  }
-
-  .workspace {
-    padding: 20px 15px;
-  }
-}
-
-/* FELIX AI POSTER MAKER */
 
 .tabs {
-  display: flex;
-  gap: 12px;
-  margin: 20px 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 25px 0;
 }
 
 .tabs button {
-  flex: 1;
-  border-radius: 10px;
-  padding: 14px;
-  font-weight: bold;
-  background: #123c78;
-  color: white;
-}
-
-.posterMaker {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin-top: 20px;
-}
-
-.posterMaker input,
-.posterMaker select,
-.posterMaker textarea {
-  width: 100%;
-  padding: 13px;
-  border: 1px solid #ccd5e2;
-  border-radius: 9px;
-  font-size: 16px;
-  box-sizing: border-box;
-}
-
-.posterMaker input[type="color"] {
-  height: 55px;
-  cursor: pointer;
+  min-height: 55px;
+  margin: 0;
+  background: #17213d;
+  border: 1px solid #38486e;
+  font-size: 13px;
 }
 
 .posterPreview {
   width: 100%;
-  box-sizing: border-box;
-  padding: 30px 22px;
-  border-radius: 14px;
+  max-width: 430px;
+  margin: 25px auto;
+  padding: 35px 20px;
   color: white;
+  border-radius: 15px;
   display: flex;
   flex-direction: column;
-  justify-content: space-around;
   align-items: center;
+  justify-content: center;
   text-align: center;
   overflow: hidden;
-  margin: 15px auto;
-  box-shadow: 0 8px 25px rgba(0,0,0,0.2);
-}
-
-.posterPreview h1 {
-  font-size: clamp(25px, 6vw, 42px);
-  font-weight: 900;
-  overflow-wrap: anywhere;
-}
-
-.posterPreview p {
-  font-size: clamp(14px, 3vw, 20px);
-  line-height: 1.6;
-  overflow-wrap: anywhere;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
 }
 
 .posterBrand {
   font-size: 20px;
   font-weight: 900;
   letter-spacing: 3px;
+  margin-bottom: 35px;
+}
+
+.posterPreview h1 {
+  font-size: clamp(24px, 6vw, 40px);
+  overflow-wrap: anywhere;
+}
+
+.posterPreview p {
+  color: white;
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
 }
 
 .posterPreview strong {
-  font-size: 18px;
+  margin-top: 30px;
   overflow-wrap: anywhere;
 }
 
 .posterPreview small {
+  margin-top: 20px;
+}
+
+footer {
+  text-align: center;
+  padding: 35px 10px;
+  color: #a5b4fc;
   font-size: 12px;
-  opacity: 0.85;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+footer p {
+  color: #65718d;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 
 @media (max-width: 600px) {
-  .tabs {
-    flex-direction: column;
+  .app {
+    padding: 12px 10px;
   }
 
-  .posterMaker {
-    gap: 12px;
+  .header {
+    margin: 12px auto 20px;
+    padding: 18px 8px;
   }
 
-  .posterPreview {
+  .workspace {
     padding: 20px 15px;
+    border-radius: 18px;
   }
-}
 
-/* FELIX AI CAPTIONS & HASHTAGS */
+  .workspace h2 {
+    font-size: 21px;
+  }
 
-.captionMaker {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin-top: 20px;
-}
+  .tabs {
+    gap: 8px;
+  }
 
-.captionMaker form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
+  .tabs button {
+    padding: 12px 8px;
+    font-size: 12px;
+  }
 
-.captionMaker input,
-.captionMaker select,
-.captionMaker textarea {
-  width: 100%;
-  padding: 13px;
-  border: 1px solid #ccd5e2;
-  border-radius: 9px;
-  font-size: 16px;
-  box-sizing: border-box;
-}
-
-.captionMaker textarea {
-  resize: vertical;
-}
-
-.captionMaker button {
-  width: 100%;
-  padding: 14px;
-  border: none;
-  border-radius: 10px;
-  background: #123c78;
-  color: white;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.captionMaker button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.captionMaker .result {
-  margin-top: 20px;
-}
-
-/* FELIX AI BUSINESS NAME GENERATOR */
-
-.businessMaker {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin-top: 20px;
-}
-
-.businessMaker form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.businessMaker input,
-.businessMaker select,
-.businessMaker textarea {
-  width: 100%;
-  padding: 13px;
-  border: 1px solid #ccd5e2;
-  border-radius: 9px;
-  font-size: 16px;
-  box-sizing: border-box;
-}
-
-.businessMaker textarea {
-  resize: vertical;
-}
-
-.businessMaker button {
-  width: 100%;
-  padding: 14px;
-  border: none;
-  border-radius: 10px;
-  background: #123c78;
-  color: white;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.businessMaker button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.businessMaker .result {
-  margin-top: 20px;
+  input, textarea, select {
+    padding: 14px 12px;
+  }
 }
