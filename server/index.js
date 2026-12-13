@@ -10,32 +10,14 @@ const TRIAL_DURATION = 24 * 60 * 60 * 1000;
 let firebaseReady = false;
 let db = null;
 
-function getGeminiKey() {
-  return typeof process.env.GEMINI_API_KEY === "string"
-    ? process.env.GEMINI_API_KEY.trim()
-    : "";
-}
-
-function getFirebaseAccount() {
-  return typeof process.env.FIREBASE_SERVICE_ACCOUNT === "string"
-    ? process.env.FIREBASE_SERVICE_ACCOUNT.trim()
-    : "";
-}
-
-// FIREBASE ADMIN INITIALIZATION
 try {
-  const rawAccount = getFirebaseAccount();
-
-  if (!rawAccount) {
-    throw new Error("FIREBASE_SERVICE_ACCOUNT is missing or empty.");
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
+    throw new Error("FIREBASE_SERVICE_ACCOUNT is missing.");
   }
 
-  const serviceAccount = JSON.parse(rawAccount);
-
-  if (!serviceAccount.project_id || !serviceAccount.private_key ||
-      !serviceAccount.client_email) {
-    throw new Error("Firebase service account JSON is incomplete.");
-  }
+  const serviceAccount = JSON.parse(
+    process.env.FIREBASE_SERVICE_ACCOUNT
+  );
 
   if (!admin.apps.length) {
     admin.initializeApp({
@@ -45,10 +27,14 @@ try {
 
   db = admin.firestore();
   firebaseReady = true;
-
   console.log("Firebase Admin connected successfully.");
 } catch (error) {
   console.error("Firebase Admin setup error:", error.message);
+}
+
+function getGeminiKey() {
+  const key = process.env.GEMINI_API_KEY;
+  return typeof key === "string" ? key.trim() : "";
 }
 
 function send(res, status, data) {
@@ -122,19 +108,13 @@ async function checkTrial(user) {
     const account = snapshot.data();
 
     if (account.subscriptionStatus === "active") {
-      return {
-        allowed: true,
-        subscription: true
-      };
+      return { allowed: true, subscription: true };
     }
 
     const trialEnd = account.trialEndsAt?.toMillis();
 
     if (!trialEnd || Date.now() >= trialEnd) {
-      return {
-        allowed: false,
-        reason: "TRIAL_EXPIRED"
-      };
+      return { allowed: false, reason: "TRIAL_EXPIRED" };
     }
 
     return {
@@ -167,23 +147,15 @@ const server = http.createServer(async (req, res) => {
     return res.end();
   }
 
-  // HEALTH CHECK
   if (req.method === "GET" && req.url === "/health") {
     return send(res, 200, {
       success: true,
       status: "online",
       app: "FELIX AI CONTENT CREATOR",
-      firebase: firebaseReady,
-      firebaseEnvPresent: Boolean(getFirebaseAccount()),
-      firebaseEnvLength: getFirebaseAccount().length,
-      firebaseEnvNames: Object.keys(process.env).filter(
-        key => /FIREBASE/i.test(key)
-      ),
-      geminiConfigured: Boolean(getGeminiKey())
+      firebase: firebaseReady
     });
   }
 
-  // AI CONTENT GENERATION
   if (req.method === "POST" && req.url === "/api/generate") {
     try {
       if (!firebaseReady || !db) {
@@ -325,13 +297,4 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log(
     "FELIX AI CONTENT CREATOR backend running on port " + PORT
   );
-
-  console.log("ENV DIAGNOSTIC:", {
-    firebaseNames: Object.keys(process.env).filter(
-      key => /FIREBASE/i.test(key)
-    ),
-    firebasePresent: Boolean(getFirebaseAccount()),
-    firebaseLength: getFirebaseAccount().length,
-    geminiPresent: Boolean(getGeminiKey())
-  });
 });
