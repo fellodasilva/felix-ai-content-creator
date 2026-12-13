@@ -4,7 +4,7 @@ import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyCcy8DCaGo-D_UaDkXEi1UrBPo5ilF79Y",
+  apiKey: "AIzaSyCcyU8DCaGo-D_UaDkXEi1UrBPo5ilF79Y",
   authDomain: "felix-ai-content-creator.firebaseapp.com",
   projectId: "felix-ai-content-creator",
   storageBucket: "felix-ai-content-creator.firebasestorage.app",
