@@ -1,4 +1,3 @@
-
 import http from "node:http";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import admin from "firebase-admin";
@@ -307,4 +306,8 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log(
     `FELIX AI CONTENT CREATOR backend running on port ${PORT}`
   );
+});
+console.log("GEMINI KEY CHECK:", {
+  exists: Boolean(process.env.GEMINI_API_KEY),
+  length: process.env.GEMINI_API_KEY?.trim().length || 0
 });
