@@ -34,7 +34,15 @@ try {
 
 function getGeminiKey() {
   const key = process.env.GEMINI_API_KEY;
-  return typeof key === "string" ? key.trim() : "";
+
+  const configured =
+    typeof key === "string" && key.trim().length > 0;
+
+  console.log("Gemini environment check:", {
+    configured
+  });
+
+  return configured ? key.trim() : "";
 }
 
 function send(res, status, data) {
@@ -92,10 +100,13 @@ async function checkTrial(user) {
 
       transaction.set(userRef, {
         email: user.email || "",
-        trialStartedAt: admin.firestore.Timestamp.fromMillis(now),
-        trialEndsAt: admin.firestore.Timestamp.fromMillis(trialEnd),
+        trialStartedAt:
+          admin.firestore.Timestamp.fromMillis(now),
+        trialEndsAt:
+          admin.firestore.Timestamp.fromMillis(trialEnd),
         subscriptionStatus: "trial",
-        createdAt: admin.firestore.FieldValue.serverTimestamp()
+        createdAt:
+          admin.firestore.FieldValue.serverTimestamp()
       });
 
       return {
@@ -152,7 +163,8 @@ const server = http.createServer(async (req, res) => {
       success: true,
       status: "online",
       app: "FELIX AI CONTENT CREATOR",
-      firebase: firebaseReady
+      firebase: firebaseReady,
+      geminiConfigured: Boolean(getGeminiKey())
     });
   }
 
@@ -181,7 +193,8 @@ const server = http.createServer(async (req, res) => {
         return send(res, 403, {
           success: false,
           code: "TRIAL_EXPIRED",
-          error: "Your 24-hour free trial has ended. Subscription payments are not yet available."
+          error:
+            "Your 24-hour free trial has ended. Subscription payments are not yet available."
         });
       }
 
@@ -195,7 +208,8 @@ const server = http.createServer(async (req, res) => {
       ) {
         return send(res, 400, {
           success: false,
-          error: "Please provide a valid prompt (maximum 5000 characters)."
+          error:
+            "Please provide a valid prompt (maximum 5000 characters)."
         });
       }
 
@@ -262,7 +276,8 @@ ${prompt.trim()}
       if (error.message === "EMAIL_NOT_VERIFIED") {
         return send(res, 403, {
           success: false,
-          error: "Please verify your email before using AI tools."
+          error:
+            "Please verify your email before using AI tools."
         });
       }
 
